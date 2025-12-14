@@ -1,0 +1,139 @@
+import { User } from "../model/user.model.js";
+import {getHashedPassword} from "../utils/hash.utils.js"
+import {
+  getAccessToken,
+  getRefreshToken,
+  getCookiesPayload,
+} from "../utils/token.utils.js";
+
+export const userRegister = async (req, res) => {
+  
+  try {
+    let { name, email, password } = req.body;
+    if (!name || !password || !email) {
+      return res.status(400).json({
+        statusCode: 400,
+        status: false,
+        message:"name, email or password are missing!"
+      })
+    }
+    const user = await User.findOne({ email });
+
+    if (user) {
+      return res.status(409).json({
+        statusCode: 409,
+        status: false,
+        message:"User already exists!"
+      })
+    }
+
+    const hashedPassword = await getHashedPassword(password);
+
+    const newUser = new User({
+      name,
+      email,
+      password: hashedPassword,
+    });
+
+    await newUser.save();
+    
+    const payload = {
+      userId : newUser._id,
+      email: newUser.email
+    }
+    const accessToken = await getAccessToken(payload);
+    const refreshToken = await getRefreshToken({userId: newUser._id});
+    const createCookies = getCookiesPayload(); // setting of cookies
+
+
+    const expiresAt = new Date(
+      Date.now() + parseInt(process.env.MAX_AGE) * 24 * 60 * 60 * 1000
+    );
+
+    await User.findByIdAndUpdate(newUser._id, {
+      $push: {
+        refreshToken: {
+          token: refreshToken,
+          expiresAt
+        }
+      }
+    })
+    res.cookie("accessToken", accessToken, createCookies);
+    res.cookie("refreshToken", refreshToken, createCookies);
+    res.status(201).json({
+      statusCode: 201,
+      status: true,
+      message: "User registered successfully!"
+    })
+
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+
+
+
+
+
+
+
+export const userLogin = (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export const refreshToken = (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export const logoutUser = (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export const publicRoute = (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export const protectedRoute = (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error",
+    });
+  }
+};
