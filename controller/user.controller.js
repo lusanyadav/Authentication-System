@@ -1,5 +1,5 @@
 import { User } from "../model/user.model.js";
-import {getHashedPassword} from "../utils/hash.utils.js"
+import {comparePassword, getHashedPassword} from "../utils/hash.utils.js"
 import {
   getAccessToken,
   getRefreshToken,
@@ -77,19 +77,73 @@ export const userRegister = async (req, res) => {
 };
 
 
-
-
-
-
-
-
-export const userLogin = (req, res) => {
+export const userLogin = async(req, res) => {
   try {
-  } catch (error) {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({
+        statusCode: 400,
+        status: false,
+        message:"email or password are missing"
+      })
+    }
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        statusCode: 404,
+        status: false,
+        message:"user does not exists"
+      })
+    }
+
+    const isPasswordMatch = await comparePassword(password, user.password);
+
+    if (!isPasswordMatch) {
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message:"Invalid password!"
+      })
+    }
+
+    const payload = {
+      userId: user._id,
+      email: user.email,
+    };
+    const accessToken = await getAccessToken(payload);
+    const refreshToken = await getRefreshToken({ userId: user._id });
+    const createCookies = getCookiesPayload(); // setting of cookies
+
+    const expiresAt = new Date(
+      Date.now() + parseInt(process.env.MAX_AGE) * 24 * 60 * 60 * 1000
+    );
+
+    await User.findByIdAndUpdate(user._id, {
+      $push: {
+        refreshToken: {
+          token: refreshToken,
+          expiresAt,
+        },
+      },
+    });
+    res.cookie("accessToken", accessToken, createCookies);
+    res.cookie("refreshToken", refreshToken, createCookies);
+
+    res.status(201).json({
+      statusCode: 201,
+      status: true,
+      message: "User logedin successfully",
+      data:user
+    })
+
+
+  }
+  catch (error) {
     res.status(500).json({
       statusCode: 500,
       status: false,
-      message: "Internal Server Error",
+      message: "Internal Server Error in login controller",
     });
   }
 };
