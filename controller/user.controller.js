@@ -224,13 +224,79 @@ export const refreshToken = async (req, res) => {
   }
 };
 
-export const logoutUser = (req, res) => {
+export const logoutUser = async (req, res) => {
   try {
+    const refreshToken = req.cookies.refreshToken;
+    
+    if (!refreshToken) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "please login",
+      });
+    }
+
+    const isRefreshToken = await verifyRefreshToken(refreshToken);
+
+    if (!isRefreshToken) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "please login",
+      });
+    }
+
+    const userId = isRefreshToken.userId;
+    let user = await User.findById(userId);
+    
+    if (!user) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "User does not exist",
+      });
+    }
+
+    const getRefreshToken = user.refreshToken.find((t) => {
+      return t.token === refreshToken;
+    });
+
+    if (!getRefreshToken) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "please login",
+      });
+    }
+
+    user.refreshToken = user.refreshToken.filter((t) => {
+      return t.token !== refreshToken;
+    });
+
+    await user.save();
+
+    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken");
+
+    res.status(201).json({
+      statusCode: 201,
+      status: true,
+      message: "User is logged out successfully"
+    });
+
   } catch (error) {
     res.status(500).json({
       statusCode: 500,
       status: false,
-      message: "Internal Server Error",
+      message: "Internal Server Error in logout user",
     });
   }
 };
