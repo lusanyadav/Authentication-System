@@ -41,3 +41,17 @@ export const getCookiesPayload = () => {
 
     return payload;
 };
+
+
+export const verifyRefreshToken = async (token) => {
+  try {
+    const isRefreshToken = await jwt.verify(
+      token,
+      process.env.REFRESH_SECRET_KEY,
+    );
+    return isRefreshToken;
+  } catch (error) {
+    throw new Error("Some error while verifying an refresh token");
+  }
+};
+
