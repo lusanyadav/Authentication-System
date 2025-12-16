@@ -237,6 +237,25 @@ export const logoutUser = (req, res) => {
 
 export const publicRoute = (req, res) => {
   try {
+    res.status(200).json({
+      statusCode: 200,
+      status: false,
+      message: "List of products",
+      data: [
+        {
+          id: 1,
+          name: "Laptop",
+        },
+        {
+          id: 1,
+          name: "Mobile",
+        },
+        {
+          id: 1,
+          name: "Headphone",
+        },
+      ],
+    });
   } catch (error) {
     res.status(500).json({
       statusCode: 500,
