@@ -301,6 +301,66 @@ export const logoutUser = async (req, res) => {
   }
 };
 
+export const logoutAllUser = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+
+    if (!refreshToken) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "please login",
+      });
+    }
+
+    const isRefreshToken = await verifyRefreshToken(refreshToken);
+
+    if (!isRefreshToken) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "please login",
+      });
+    }
+
+    const userId = isRefreshToken.userId;
+    let user = await User.findById(userId);
+
+    if (!user) {
+      res.clearCookie("refreshToken");
+      res.clearCookie("accessToken");
+      return res.status(401).json({
+        statusCode: 401,
+        status: false,
+        message: "User does not exist",
+      });
+    }
+
+    user.refreshToken = [];
+
+    await user.save();
+
+    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken");
+
+    res.status(201).json({
+      statusCode: 201,
+      status: true,
+      message: "User is logged out from all devices successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      statusCode: 500,
+      status: false,
+      message: "Internal Server Error in logout all user",
+    });
+  }
+};
+
 export const publicRoute = (req, res) => {
   try {
     res.status(200).json({

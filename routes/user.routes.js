@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  logoutAllUser,
   logoutUser,
   protectedRoute,
   publicRoute,
@@ -13,6 +14,7 @@ userRouter.route("/register").post(userRegister);
 userRouter.route("/login").post(userLogin);
 userRouter.route("/refresh").post(refreshToken);
 userRouter.route("/logout").post(logoutUser);
+userRouter.route("/logout-all").post(logoutAllUser);
 userRouter.route("/public").get(publicRoute);
 userRouter.route("/protectedRoute").get(protectedRoute);
 
